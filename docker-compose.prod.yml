@@ -1,0 +1,104 @@
+version: '3.8'
+
+services:
+  gateway:
+    build: ./gateway
+    ports:
+      - "80:80"
+    depends_on:
+      svc-registro:
+        condition: service_healthy
+      svc-mercados:
+        condition: service_healthy
+      svc-creditos:
+        condition: service_healthy
+      frontend:
+        condition: service_started
+    networks:
+      - credicompany
+    restart: always
+
+  frontend:
+    build: ./frontend
+    networks:
+      - credicompany
+    restart: always
+
+  svc-registro:
+    build: ./svc-registro
+    environment:
+      - DB_URL=postgresql://user:password@db:5432/credicompany
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - credicompany
+    restart: always
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  svc-mercados:
+    build: ./svc-mercados
+    environment:
+      - COINGECKO_BASE=https://api.coingecko.com/api/v3
+      - REDIS_URL=redis://redis:6379
+    depends_on:
+      redis:
+        condition: service_healthy
+    networks:
+      - credicompany
+    restart: always
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  svc-creditos:
+    build: ./svc-creditos
+    networks:
+      - credicompany
+    restart: always
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  db:
+    image: postgres:15
+    environment:
+      POSTGRES_DB: credicompany
+      POSTGRES_USER: user
+      POSTGRES_PASSWORD: password
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    networks:
+      - credicompany
+    restart: always
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U user -d credicompany"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  redis:
+    image: redis:7-alpine
+    networks:
+      - credicompany
+    restart: always
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+networks:
+  credicompany:
+    driver: bridge
+
+volumes:
+  db_data:

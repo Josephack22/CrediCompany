@@ -1,0 +1,22 @@
+name: Deploy
+
+on:
+  push:
+    branches: [ main ]
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Deploy to Vercel
+      run: |
+        # Add Vercel CLI and deploy commands here
+        echo "Deploying frontend to Vercel"
+
+    - name: Deploy to Heroku
+      run: |
+        # Add Heroku CLI and deploy commands here
+        echo "Deploying backends to Heroku"

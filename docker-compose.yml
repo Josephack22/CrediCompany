@@ -1,0 +1,71 @@
+version: '3.8'
+
+services:
+  gateway:
+    build: ./gateway
+    ports:
+      - "27001:80"
+    depends_on:
+      svc-registro:
+        condition: service_healthy
+      svc-mercados:
+        condition: service_healthy
+      svc-creditos:
+        condition: service_healthy
+      frontend:
+        condition: service_started
+    networks:
+      - credicompany
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    networks:
+      - credicompany
+    restart: unless-stopped
+
+  svc-registro:
+    build: ./svc-registro
+    environment:
+      - DB_URL=sqlite:///./data.db
+    volumes:
+      - registro_data:/app/data
+    networks:
+      - credicompany
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  svc-mercados:
+    build: ./svc-mercados
+    environment:
+      - COINGECKO_BASE=https://api.coingecko.com/api/v3
+    networks:
+      - credicompany
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  svc-creditos:
+    build: ./svc-creditos
+    networks:
+      - credicompany
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+networks:
+  credicompany:
+    driver: bridge
+
+volumes:
+  registro_data:
